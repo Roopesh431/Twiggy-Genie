@@ -1,3 +1,4 @@
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,24 +8,29 @@ from app import models  # noqa: F401
 from app.api.auth import router as auth_router
 from app.api.cart import router as cart_router
 from app.api.menu import router as menu_router
+from app.api.orders import router as orders_router
 from app.api.restaurants import router as restaurants_router
 from app.db import Base, engine
-from app.api.orders import router as orders_router
+from app.mcp.server import mcp, mcp_app
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    yield
+
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(
     title="Twiggy Genie API",
-    version="0.4.0",
+    version="0.5.0",
     description="Commerce API and MCP backend for Twiggy Genie.",
     lifespan=lifespan,
 )
 
+
+# Existing commerce API routes
 app.include_router(auth_router)
 app.include_router(restaurants_router)
 app.include_router(menu_router)
@@ -37,6 +43,7 @@ def root():
     return {
         "name": "Twiggy Genie API",
         "docs": "/docs",
+        "mcp": "/mcp",
     }
 
 
@@ -56,3 +63,7 @@ def health():
             "status": "error",
             "database": "unavailable",
         }
+
+
+# Mount MCP after all regular API routes.
+app.mount("/", mcp_app)
