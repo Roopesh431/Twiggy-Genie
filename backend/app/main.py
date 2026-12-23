@@ -12,6 +12,7 @@ from app.api.orders import router as orders_router
 from app.api.restaurants import router as restaurants_router
 from app.db import Base, engine
 from app.mcp.server import mcp, mcp_app
+from app.api.chat import router as chat_router
 
 
 @asynccontextmanager
@@ -36,6 +37,7 @@ app.include_router(restaurants_router)
 app.include_router(menu_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
+app.include_router(chat_router)
 
 
 @app.get("/", tags=["system"])
@@ -64,6 +66,10 @@ def health():
             "database": "unavailable",
         }
 
+app.include_router(orders_router)
+app.include_router(chat_router)
 
 # Mount MCP after all regular API routes.
 app.mount("/", mcp_app)
+
+
