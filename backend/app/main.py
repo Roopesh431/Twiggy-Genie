@@ -14,6 +14,7 @@ from app.api.restaurants import router as restaurants_router
 from app.db import Base, engine
 from app.mcp.server import mcp, mcp_app
 from app.api.chat import router as chat_router
+from app.core.config import settings
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -40,13 +41,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+cors_origins = (
+    ["*"]
+    if settings.allowed_origins.strip() == "*"
+    else [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=cors_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

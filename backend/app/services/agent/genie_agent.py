@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 import re
 import uuid
 from datetime import datetime
@@ -15,8 +16,9 @@ from app.services.ai import GeminiProvider
 
 logger = logging.getLogger(__name__)
 
-MCP_SERVER_URL = "http://127.0.0.1:8000/mcp"
-API_BASE_URL = "http://127.0.0.1:8000"
+_PORT = os.getenv("PORT", "8000")
+API_BASE_URL = os.getenv("TWIGGY_API_BASE_URL", f"http://127.0.0.1:{_PORT}").rstrip("/")
+MCP_SERVER_URL = f"{API_BASE_URL}/mcp"
 MAX_TOOL_ROUNDS = 6
 MAX_HISTORY_TURNS = 10
 

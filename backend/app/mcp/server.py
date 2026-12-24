@@ -6,7 +6,7 @@ from mcp.server.mcpserver import Context, MCPServer
 
 API_BASE_URL = os.getenv(
     "TWIGGY_API_BASE_URL",
-    "http://127.0.0.1:8000",
+    f"http://127.0.0.1:{os.getenv('PORT', '8000')}",
 ).rstrip("/")
 
 
@@ -354,8 +354,8 @@ async def cancel_order(order_id: str, ctx: Context) -> dict:
         f"/api/orders/{order_id}/cancel",
     )
 
-# Create the mounted Streamable HTTP application.
+# Create the mounted Streamable HTTP application (0.0.0.0 allows public Render/cloud Host headers).
 mcp_app = mcp.streamable_http_app(
     streamable_http_path="/mcp",
-    host="127.0.0.1",
+    host="0.0.0.0",
 )
