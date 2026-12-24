@@ -1,9 +1,12 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from sqlalchemy import text
+
+logger = logging.getLogger(__name__)
 
 from app import models  # noqa: F401
 from app.api.auth import router as auth_router
@@ -20,7 +23,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        logger.warning("Database initialization skipped at startup: %s", exc)
     simulator_task = asyncio.create_task(run_order_simulator())
 
     try:

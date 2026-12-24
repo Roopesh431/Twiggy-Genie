@@ -10,13 +10,16 @@ class GeminiProvider(AIProvider):
     """Gemini implementation of the AI provider interface."""
 
     def __init__(self):
-        if not settings.gemini_api_key:
-            raise ValueError("GEMINI_API_KEY is not configured.")
-
-        self.client = genai.Client(
-            api_key=settings.gemini_api_key
-        )
+        self._client = None
         self.model = settings.gemini_model
+
+    @property
+    def client(self):
+        if self._client is None:
+            if not settings.gemini_api_key:
+                raise ValueError("GEMINI_API_KEY is not configured.")
+            self._client = genai.Client(api_key=settings.gemini_api_key)
+        return self._client
 
     async def generate(
         self,
