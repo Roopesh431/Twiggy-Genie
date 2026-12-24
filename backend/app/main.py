@@ -13,6 +13,7 @@ from app.api.restaurants import router as restaurants_router
 from app.db import Base, engine
 from app.mcp.server import mcp, mcp_app
 from app.api.chat import router as chat_router
+from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager
@@ -30,6 +31,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Existing commerce API routes
 app.include_router(auth_router)
