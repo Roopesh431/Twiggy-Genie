@@ -45,11 +45,15 @@ The importer preserves the original restaurant and dish IDs and is safe to rerun
 
 Expected initial totals: 120 restaurants and 3,000 dishes.
 
-## Current status
-- [x] FastAPI application foundation
-- [x] PostgreSQL SQLAlchemy connection
+## Current implementation
+
+- [x] FastAPI application and PostgreSQL integration
 - [x] Restaurant and dish models
-- [x] JSON catalog importer
-- [ ] Authentication and evaluation token endpoint
-- [ ] Commerce endpoints
-- [ ] MCP tools
+- [x] Dataset importer
+- [x] Registration, login, JWT authentication, and evaluation tokens
+- [x] Restaurant search and menu APIs
+- [x] Cart management APIs
+- [x] Order preview, placement, tracking, and cancellation
+- [x] MCP Streamable HTTP server and commerce tools
+- [x] Gemini-powered Genie agent
+- [x] React frontend integration
