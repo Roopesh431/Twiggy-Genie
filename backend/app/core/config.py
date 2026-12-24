@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_database_url(cls, v: str) -> str:
         if isinstance(v, str):
-            v = v.strip()
+            v = v.strip().strip("'\"")
             if v.startswith("postgres://"):
                 return "postgresql+psycopg://" + v[len("postgres://"):]
             if v.startswith("postgresql://"):
