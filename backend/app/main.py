@@ -90,10 +90,12 @@ def health():
             "database": "connected",
         }
 
-    except Exception:
+    except Exception as exc:
+        logger.warning("Health DB check failed: %s", exc)
         return {
             "status": "error",
             "database": "unavailable",
+            "detail": f"{type(exc).__name__}: {str(exc).split('@')[-1]}",
         }
 
 # Mount MCP after all regular API routes.
