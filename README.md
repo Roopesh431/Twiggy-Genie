@@ -7,25 +7,23 @@ Twiggy Genie combines a food-commerce backend, an MCP server, an AI-powered orde
 ## Features
 
 ### Food commerce
-- Search restaurants by city, cuisine, budget, and availability.
-- Browse restaurant menus and dish details.
-- Add, update, and remove cart items.
-- Preview orders with subtotal, delivery fee, total, and estimated delivery time.
-- Place orders after explicit confirmation.
-- Track and cancel eligible orders.
+- Search restaurants by city, cuisine, budget, minimum rating, spice level, delivery ETA (`prep_minutes` + Haversine travel time), and open status.
+- Browse restaurant menus filtered in code by the user's diet (`veg`, `jain`, `eggetarian`, `nonveg` / Any) and excluded allergens.
+- Add, update, and remove cart items (single-restaurant cart enforcement).
+- Preview orders with subtotal, delivery fee, total, ETA, and time-limited `confirmation_id`.
+- Place orders after explicit confirmation (with extra reconfirmation above ₹2,000).
+- Background order-status simulator (`PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED`) with live SSE tracking and cancellation for eligible orders.
 
 ### Authentication and user profiles
-- User registration and login.
-- JWT-based authentication.
-- User profiles with city, dietary preference, allergens, delivery address, and default budget.
-- Evaluation-token endpoint for creating isolated test users.
+- User registration and login (JWT + Argon2 password hashing).
+- User profiles (`GET /api/auth/me`, `PUT /api/auth/me`) with city, dietary preference, allergens, labeled addresses (`Home` / `Office` / `Others` stored as markdown), and budget.
+- Evaluation-token endpoint (`POST /api/eval/token`) creating isolated test users for automated MCP/agent testing.
 
 ### Genie AI assistant
-- Natural-language food discovery and ordering assistance.
-- Uses Gemini through a provider abstraction.
-- Calls commerce capabilities through MCP tools.
-- Supports restaurant search, menu lookup, cart operations, order preview, and order tracking.
-- Requires explicit user confirmation before an order is placed.
+- Streaming SSE chat (`POST /api/chat/stream`) with visible MCP tool-call traces, interactive quick-reply recommendation chips, and in-chat address selection.
+- Multi-turn conversation history (`update_cart_item`, swaps, quantity edits) and past-order preference memory.
+- Web Speech API voice input and live SSE order tracking in the workspace.
+- Code-enforced confirmation gate: `place_order` is withheld from the model unless a valid `preview_order` confirmation ID exists and the user explicitly confirms.
 
 ### MCP integration
 The MCP server exposes commerce capabilities through Streamable HTTP.
@@ -201,6 +199,7 @@ npm run build
 | POST | `/api/auth/register` | Register a user |
 | POST | `/api/auth/login` | Authenticate a user |
 | GET | `/api/auth/me` | Get the current user |
+| PUT | `/api/auth/me` | Update user profile & saved addresses |
 | POST | `/api/eval/token` | Create an evaluation user token |
 | GET | `/api/restaurants/search` | Search restaurants |
 | GET | `/api/restaurants/{restaurant_id}/menu` | Get a filtered menu |
@@ -213,8 +212,30 @@ npm run build
 | GET | `/api/orders/{order_id}` | Track an order |
 | POST | `/api/orders/{order_id}/cancel` | Cancel an eligible order |
 | POST | `/api/chat` | Chat with Genie |
+| POST | `/api/chat/stream` | Streaming SSE chat with visible tool calls |
+| GET | `/api/orders` | List user orders |
+| GET | `/api/orders/{order_id}/stream` | Live SSE order status updates |
 
 All user-specific commerce routes require a valid bearer token.
+
+### Getting an evaluation / MCP bearer token
+
+```powershell
+curl -X POST http://127.0.0.1:8000/api/eval/token `
+  -H "Content-Type: application/json" `
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Use the returned `token` as `Authorization: Bearer <token>` for `/mcp` in Claude Desktop, Cursor, or MCP Inspector.
+
+### Running end-to-end evals (M6)
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts/run_evals.py --limit 25
+```
+
+The script provisions an isolated user per intent via `POST /api/eval/token`, sends the intent to `/api/chat`, inspects the resulting cart and tool trace, and reports task success rate, constraint violations, average tool calls, latency (ms), total tokens, and estimated Gemini cost. (Requires a seeded PostgreSQL database and `GEMINI_API_KEY` in `backend/.env`.)
 
 ## Order confirmation flow
 

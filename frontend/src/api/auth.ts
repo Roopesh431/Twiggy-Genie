@@ -36,6 +36,15 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface UpdateProfileRequest {
+  name?: string;
+  address?: string | null;
+  city?: string;
+  diet?: Diet;
+  allergens?: string[];
+  default_budget?: number;
+}
+
 export const authApi = {
   register: (data: RegisterRequest) =>
     api.post<AuthResponse>("/api/auth/register", data),
@@ -44,4 +53,7 @@ export const authApi = {
     api.post<AuthResponse>("/api/auth/login", data),
 
   getMe: () => api.get<User>("/api/auth/me"),
+
+  updateMe: (data: UpdateProfileRequest) =>
+    api.put<User>("/api/auth/me", data),
 };

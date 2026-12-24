@@ -52,10 +52,30 @@ class EvalProfileInput(BaseModel):
     allergens: list[str] = Field(default_factory=list)
     city: str = Field(min_length=2, max_length=80)
     budget: int = Field(default=500, ge=1, le=100000)
+    address: str | None = Field(default=None, max_length=500)
 
 
 class EvalTokenRequest(BaseModel):
-    profile: EvalProfileInput
+    # Support both {"diet": ...} (eval contract) and {"profile": {"diet": ...}}
+    profile: EvalProfileInput | None = None
+    diet: Diet | None = None
+    allergens: list[str] = Field(default_factory=list)
+    city: str | None = Field(default=None, min_length=2, max_length=80)
+    budget: int = Field(default=500, ge=1, le=100000)
+    address: str | None = Field(default=None, max_length=500)
+
+    def resolved_profile(self) -> EvalProfileInput:
+        if self.profile is not None:
+            return self.profile
+        if self.diet is None or self.city is None:
+            raise ValueError("diet and city are required")
+        return EvalProfileInput(
+            diet=self.diet,
+            allergens=self.allergens,
+            city=self.city,
+            budget=self.budget,
+            address=self.address,
+        )
 
 
 class TokenResponse(BaseModel):
@@ -81,3 +101,22 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class UpdateProfileRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    address: str | None = Field(default=None, max_length=500)
+    city: str | None = Field(default=None, min_length=2, max_length=80)
+    diet: Diet | None = None
+    allergens: list[str] | None = None
+    default_budget: int | None = Field(default=None, ge=1, le=100000)
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = " ".join(value.split())
+        if len(value) < 2:
+            raise ValueError("Name must contain at least 2 characters")
+        return value

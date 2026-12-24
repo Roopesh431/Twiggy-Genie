@@ -14,6 +14,7 @@ from app.schemas.auth import (
     LoginRequest,
     RegisterRequest,
     TokenResponse,
+    UpdateProfileRequest,
     UserProfileResponse,
     UserResponse,
 )
@@ -102,7 +103,13 @@ def create_eval_token(
     payload: EvalTokenRequest,
     db: Session = Depends(get_db),
 ):
+    try:
+        profile_data = payload.resolved_profile()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     user_id = str(uuid4())
+    default_address = profile_data.address or f"100 MG Road, {profile_data.city}"
 
     user = User(
         id=user_id,
@@ -110,11 +117,11 @@ def create_eval_token(
         email=f"eval-{user_id}@twiggy.local",
         password_hash=hash_password(str(uuid4())),
         profile=UserProfile(
-            address=None,
-            city=payload.profile.city,
-            diet=payload.profile.diet,
-            allergens=payload.profile.allergens,
-            default_budget=payload.profile.budget,
+            address=default_address,
+            city=profile_data.city,
+            diet=profile_data.diet,
+            allergens=profile_data.allergens,
+            default_budget=profile_data.budget,
         ),
     )
 
@@ -126,4 +133,38 @@ def create_eval_token(
 
 @router.get("/auth/me", response_model=UserResponse)
 def get_my_profile(user: User = Depends(get_current_user)):
+    return serialize_user(user)
+
+
+@router.put("/auth/me", response_model=UserResponse)
+def update_my_profile(
+    payload: UpdateProfileRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if payload.name is not None:
+        user.name = payload.name
+
+    if user.profile is None:
+        user.profile = UserProfile(
+            city=payload.city or "Bengaluru",
+            diet=payload.diet or "veg",
+            allergens=payload.allergens or [],
+            default_budget=payload.default_budget or 500,
+            address=payload.address,
+        )
+    else:
+        if payload.address is not None:
+            user.profile.address = payload.address.strip() or None
+        if payload.city is not None:
+            user.profile.city = payload.city
+        if payload.diet is not None:
+            user.profile.diet = payload.diet
+        if payload.allergens is not None:
+            user.profile.allergens = payload.allergens
+        if payload.default_budget is not None:
+            user.profile.default_budget = payload.default_budget
+
+    db.commit()
+    db.refresh(user)
     return serialize_user(user)

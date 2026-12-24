@@ -1,7 +1,9 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
+import Navbar from "../components/Navbar";
+import { GenieFoodBowlAnimation } from "../components/DeliveryAnimations";
 import { cartApi } from "../api/cart";
 import type { Cart } from "../api/cart";
 
@@ -58,37 +60,45 @@ export default function CartPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-5 py-8 md:px-10">
-      <div className="mx-auto max-w-4xl">
-        <button
-          onClick={() => navigate("/restaurants")}
-          className="mb-6 flex items-center gap-2 text-gray-600 hover:text-orange-600"
-        >
-          <ArrowLeft size={18} /> Continue shopping
-        </button>
+    <div className="min-h-screen">
+      <Navbar cartCount={cart?.count ?? 0} />
+      <main className="animate-fade-up px-5 py-8 md:px-10">
+        <div className="mx-auto max-w-4xl">
+          <button
+            onClick={() => navigate("/restaurants")}
+            className="mb-6 flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600"
+          >
+            <ArrowLeft size={18} /> Continue shopping
+          </button>
 
-        <h1 className="mb-2 text-3xl font-bold text-gray-900">Your Cart</h1>
-        <p className="mb-8 text-gray-500">
-          {cart?.count ?? 0} items in your cart
-        </p>
+          <h1 className="mb-2 text-3xl font-bold text-slate-900">Your Cart</h1>
+          <p className="mb-8 text-slate-500">
+            {cart?.count ?? 0} items in your cart
+          </p>
 
-        {error && (
-          <p className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>
-        )}
+          {error && (
+            <p className="mb-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>
+          )}
 
-        {!cart || cart.items.length === 0 ? (
-          <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
-            <ShoppingBag className="mx-auto mb-4 text-gray-400" size={42} />
-            <h2 className="text-xl font-semibold">Your cart is empty</h2>
-            <p className="mt-2 text-gray-500">Find something delicious!</p>
-            <button
-              onClick={() => navigate("/restaurants")}
-              className="mt-5 rounded-xl bg-orange-600 px-6 py-3 font-semibold text-white"
-            >
-              Explore Restaurants
-            </button>
-          </div>
-        ) : (
+          {!cart || cart.items.length === 0 ? (
+            <div className="glass-panel animate-scale-in rounded-3xl border border-orange-100/80 p-12 text-center shadow-xl shadow-orange-500/5">
+              <div className="flex justify-center">
+                <GenieFoodBowlAnimation className="h-28 w-28" />
+              </div>
+              <h2 className="mt-2 text-xl font-bold text-slate-900">
+                Your cart is empty
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Find something delicious or ask Genie to build your meal!
+              </p>
+              <button
+                onClick={() => navigate("/restaurants")}
+                className="mt-6 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 font-semibold text-white shadow-md shadow-orange-500/25 transition hover:brightness-105"
+              >
+                Explore Restaurants
+              </button>
+            </div>
+          ) : (
           <div className="space-y-5">
             <section className="rounded-2xl bg-white p-5 shadow-sm">
               {cart.items.map((item) => (
@@ -166,7 +176,8 @@ export default function CartPage() {
             </section>
           </div>
         )}
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }

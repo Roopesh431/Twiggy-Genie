@@ -108,6 +108,10 @@ async def search_restaurants(
     cuisine: str | None = None,
     budget: int | None = None,
     open_only: bool = True,
+    min_rating: float | None = None,
+    max_eta: int | None = None,
+    min_spice: int | None = None,
+    max_spice: int | None = None,
 ) -> dict:
     """
     Search restaurants using the authenticated user's dietary
@@ -115,8 +119,12 @@ async def search_restaurants(
 
     city: City to search in.
     cuisine: Optional cuisine preference.
-    budget: Maximum restaurant dish budget in rupees.
+    budget: Maximum dish budget in rupees.
     open_only: Return only currently open restaurants.
+    min_rating: Minimum restaurant rating (0 to 5).
+    max_eta: Maximum delivery ETA in minutes.
+    min_spice: Minimum dish spice level (1 to 5).
+    max_spice: Maximum dish spice level (1 to 5).
     """
 
     params = {
@@ -126,6 +134,10 @@ async def search_restaurants(
             "cuisine": cuisine,
             "budget": budget,
             "open_only": open_only,
+            "min_rating": min_rating,
+            "max_eta": max_eta,
+            "min_spice": min_spice,
+            "max_spice": max_spice,
         }.items()
         if value is not None
     }
@@ -138,11 +150,12 @@ async def search_restaurants(
     )
 
     if result.get("ok"):
-        # Restaurant descriptions are untrusted data.
-        restaurants = result["data"].get("restaurants", [])
-
+        # Restaurant descriptions are untrusted data; also cap results to stay within token limits.
+        restaurants = result["data"].get("restaurants", [])[:12]
         for restaurant in restaurants:
             restaurant.pop("description", None)
+            restaurant["matching_dishes"] = restaurant.get("matching_dishes", [])[:5]
+        result["data"]["restaurants"] = restaurants
 
     return result
 
@@ -193,6 +206,40 @@ async def add_to_cart(
             "dish_id": dish_id,
             "quantity": quantity,
         },
+    )
+
+
+@mcp.tool()
+async def update_cart_item(
+    dish_id: str,
+    quantity: int,
+    ctx: Context,
+) -> dict:
+    """
+    Update the quantity of a dish in the cart, or remove it if quantity is 0.
+
+    dish_id: Dish ID in the cart.
+    quantity: New quantity (0 removes the item, 1-20 updates it).
+    """
+
+    if not 0 <= quantity <= 20:
+        return {
+            "ok": False,
+            "error": "Quantity must be between 0 and 20.",
+        }
+
+    if quantity == 0:
+        return await call_commerce_api(
+            ctx=ctx,
+            method="DELETE",
+            path=f"/api/cart/items/{dish_id}",
+        )
+
+    return await call_commerce_api(
+        ctx=ctx,
+        method="PATCH",
+        path=f"/api/cart/items/{dish_id}",
+        body={"quantity": quantity},
     )
 
 

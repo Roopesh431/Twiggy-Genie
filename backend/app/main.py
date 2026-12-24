@@ -1,4 +1,5 @@
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,7 +9,7 @@ from app import models  # noqa: F401
 from app.api.auth import router as auth_router
 from app.api.cart import router as cart_router
 from app.api.menu import router as menu_router
-from app.api.orders import router as orders_router
+from app.api.orders import router as orders_router, run_order_simulator
 from app.api.restaurants import router as restaurants_router
 from app.db import Base, engine
 from app.mcp.server import mcp, mcp_app
@@ -19,9 +20,17 @@ from fastapi.middleware.cors import CORSMiddleware
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    simulator_task = asyncio.create_task(run_order_simulator())
 
-    async with mcp.session_manager.run():
-        yield
+    try:
+        async with mcp.session_manager.run():
+            yield
+    finally:
+        simulator_task.cancel()
+        try:
+            await simulator_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(
@@ -76,9 +85,6 @@ def health():
             "status": "error",
             "database": "unavailable",
         }
-
-app.include_router(orders_router)
-app.include_router(chat_router)
 
 # Mount MCP after all regular API routes.
 app.mount("/", mcp_app)

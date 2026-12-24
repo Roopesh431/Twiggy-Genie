@@ -12,6 +12,7 @@ import type {
   AuthResponse,
   LoginRequest,
   RegisterRequest,
+  UpdateProfileRequest,
   User,
 } from "../api/auth";
 
@@ -21,6 +22,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
+  updateProfile: (data: UpdateProfileRequest) => Promise<User>;
   logout: () => void;
 }
 
@@ -82,6 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
   };
 
+  const updateProfile = async (data: UpdateProfileRequest) => {
+    const response = await authApi.updateMe(data);
+    setUser(response.data);
+    return response.data;
+  };
+
   const logout = () => {
     localStorage.removeItem("access_token");
     setUser(null);
@@ -95,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(user),
         login,
         register,
+        updateProfile,
         logout,
       }}
     >

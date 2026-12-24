@@ -6,6 +6,7 @@ from app.api.deps import get_current_user
 from app.db import get_db
 from app.models.catalog import Dish, Restaurant
 from app.models.user import User
+from app.services.catalog_service import estimate_travel_minutes
 from app.services.menu_service import get_safe_menu
 
 
@@ -45,6 +46,8 @@ def get_restaurant_menu(
         user_allergens=profile.allergens or [],
     )
 
+    travel_minutes = estimate_travel_minutes(restaurant)
+
     return {
         "restaurant": {
             "id": restaurant.id,
@@ -54,6 +57,7 @@ def get_restaurant_menu(
             "rating": restaurant.rating,
             "is_open": restaurant.is_open,
             "orderable": restaurant.is_open,
+            "travel_minutes": travel_minutes,
         },
         "user_restrictions": {
             "diet": profile.diet,
@@ -70,6 +74,7 @@ def get_restaurant_menu(
                 "allergens": dish.allergens or [],
                 "price": dish.price,
                 "prep_minutes": dish.prep_minutes,
+                "eta_minutes": dish.prep_minutes + travel_minutes,
                 "rating": dish.rating,
             }
             for dish in dishes

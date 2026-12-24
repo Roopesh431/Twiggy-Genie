@@ -211,6 +211,7 @@ The tools are:
 | `search_restaurants` | Search available restaurants |
 | `get_menu` | Retrieve a filtered restaurant menu |
 | `add_to_cart` | Add a dish to the user's cart |
+| `update_cart_item` | Update dish quantity or remove item from cart |
 | `view_cart` | Retrieve cart contents |
 | `preview_order` | Generate an order preview |
 | `place_order` | Place an order using a valid confirmation ID |
@@ -244,11 +245,19 @@ The agent has a bounded tool-execution loop and retries selected temporary Gemin
 
 ### Order safety boundary
 
-The MCP server exposes `place_order` for MCP clients that implement an explicit confirmation flow.
+The MCP server exposes `place_order` for MCP clients that implement an explicit confirmation flow, and enforces in code that `place_order` cannot succeed without a valid, unexpired, ownership-checked `confirmation_id` from `preview_order` matching the current cart snapshot.
 
-However, the current Genie agent excludes `place_order` from its model-accessible tool list. The web frontend uses the explicit confirmation ID and a direct authenticated API request when the customer clicks **Place Order**.
+In `GenieAgent`, `place_order` is withheld from the model's tool list unless both a `preview_order` confirmation exists in the session and `is_explicit_confirmation(message)` passes in code. Additionally, orders above ₹2,000 require explicit `confirm_high_value=true` reconfirmation before a `confirmation_id` is issued.
 
-This separates conversational assistance from the final purchase action.
+### Ask vs. act & token-budget design
+
+- **Ask vs. act**: When a request is ambiguous or the user has past orders and asks for general recommendations, Genie asks one brief question and emits compact `[OPTIONS: ...]` tags (with a zero-token fallback extracting `**Bolded**` recommendations) so the UI renders clickable chips. Before `preview_order`, Genie prompts `[ASK_ADDRESS]` if no address was chosen in chat.
+- **Token efficiency**: Tool outputs for `search_restaurants` and `get_menu` are capped (`compact_tool_output_for_llm`), untrusted `description` fields are stripped, and conversation history stores compact text-only turns (`MAX_HISTORY_TURNS = 10`).
+
+### Live streaming & order simulator
+
+- `POST /api/chat/stream` streams SSE events (`conversation`, `tool_start`, `tool_end`, `token`, `done`) for real-time UI updates.
+- `run_order_simulator()` advances active orders through `placed` → `accepted` → `preparing` → `out_for_delivery` → `delivered`, streamed to the client via `GET /api/orders/{order_id}/stream`.
 
 ### Untrusted catalog content
 

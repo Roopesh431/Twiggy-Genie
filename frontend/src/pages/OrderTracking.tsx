@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ordersApi } from "../api/orders";
+import Navbar from "../components/Navbar";
+import { OrderStageAnimation } from "../components/DeliveryAnimations";
+import { ordersApi, streamOrderStatus } from "../api/orders";
+
+const ORDER_STEPS = [
+  { key: "placed", label: "Placed" },
+  { key: "accepted", label: "Accepted" },
+  { key: "preparing", label: "Preparing" },
+  { key: "out_for_delivery", label: "Out for delivery" },
+  { key: "delivered", label: "Delivered" },
+];
 
 interface OrderDetails {
   order_id: string;
@@ -43,6 +53,21 @@ export default function OrderTracking() {
       .finally(() => setLoading(false));
   }, [orderId]);
 
+  useEffect(() => {
+    if (!orderId) return;
+    const controller = new AbortController();
+    streamOrderStatus(
+      orderId,
+      (update) => {
+        setOrder((prev) =>
+          prev ? { ...prev, status: update.status, eta_minutes: update.eta_minutes } : prev
+        );
+      },
+      controller.signal
+    ).catch(() => {});
+    return () => controller.abort();
+  }, [orderId]);
+
   if (loading) {
     return <main className="p-10 text-center">Loading your order...</main>;
   }
@@ -59,31 +84,71 @@ export default function OrderTracking() {
   }
 
   const status = order.status.replaceAll("_", " ");
+  const currentStep = Math.max(
+    0,
+    ORDER_STEPS.findIndex((s) => s.key === order.status)
+  );
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10">
-      <div className="mx-auto max-w-2xl">
-        <Link to="/" className="text-sm font-medium text-orange-600">
-          ← Home
+    <div className="min-h-screen">
+      <Navbar />
+      <main className="mx-auto max-w-2xl px-4 py-8">
+        <Link to="/" className="text-sm font-semibold text-orange-600 hover:underline">
+          ← Back to Genie AI
         </Link>
 
-        <section className="mt-5 rounded-2xl bg-white p-6 shadow-sm">
-          <div className="text-4xl">🎉</div>
-          <h1 className="mt-3 text-2xl font-bold text-gray-900">
-            Your order is confirmed
-          </h1>
-          <p className="mt-2 text-gray-600">
-            Order ID: <span className="break-all font-medium">{order.order_id}</span>
-          </p>
-
-          <div className="mt-6 rounded-xl bg-orange-50 p-4">
-            <p className="text-sm capitalize text-gray-600">Order status</p>
-            <p className="mt-1 text-xl font-bold capitalize text-orange-700">
+        <section className="glass-panel animate-fade-up mt-4 rounded-3xl border border-orange-100/80 p-6 shadow-xl shadow-orange-500/5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">
+                Live Order Tracking
+              </h1>
+              <p className="mt-1 text-xs text-slate-500">
+                Order ID: <span className="font-mono font-medium">{order.order_id}</span>
+              </p>
+            </div>
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold uppercase text-emerald-800">
               {status}
-            </p>
-            <p className="mt-2 text-sm text-gray-700">
-              Estimated delivery: {order.eta_minutes} minutes
-            </p>
+            </span>
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50/70 p-4">
+            <div className="flex justify-center pb-2">
+              <OrderStageAnimation status={order.status} className="h-24 w-40" />
+            </div>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wider text-orange-700">
+                Estimated Delivery
+              </p>
+              <p className="text-sm font-bold text-slate-900">
+                {order.eta_minutes} mins
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-5 gap-2">
+              {ORDER_STEPS.map((step, idx) => {
+                const done = idx <= currentStep;
+                return (
+                  <div key={step.key} className="flex flex-col items-center text-center">
+                    <div
+                      className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-all duration-500 ${
+                        done
+                          ? "bg-emerald-500 text-white shadow-sm shadow-emerald-500/30"
+                          : "bg-white text-slate-400"
+                      }`}
+                    >
+                      {done ? "✓" : idx + 1}
+                    </div>
+                    <span
+                      className={`mt-1.5 text-[11px] font-semibold ${
+                        done ? "text-slate-900" : "text-slate-400"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <h2 className="mt-6 font-semibold">Items</h2>
@@ -121,7 +186,7 @@ export default function OrderTracking() {
             <p className="mt-1 text-sm text-gray-600">{order.delivery_address}</p>
           </div>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

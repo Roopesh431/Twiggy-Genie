@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Search, MapPin, Star, Utensils, RefreshCw } from "lucide-react";
+import Navbar from "../components/Navbar";
 import { restaurantApi } from "../api/restaurants";
 import type { Restaurant } from "../api/restaurants";
 
@@ -36,8 +37,10 @@ export default function Restaurants() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-gray-50 px-5 py-8 md:px-10">
-      <div className="mx-auto max-w-6xl">
+    <div className="min-h-screen">
+      <Navbar />
+      <main className="animate-fade-up px-5 py-8 md:px-10">
+        <div className="mx-auto max-w-6xl">
         <header className="mb-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-orange-600">
             Discover your next meal
@@ -165,7 +168,8 @@ export default function Restaurants() {
             </div>
           </>
         )}
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }

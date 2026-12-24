@@ -60,5 +60,6 @@ Each call creates a fresh isolated user.
 - POST `/api/auth/register`
 - POST `/api/auth/login`
 - GET `/api/auth/me` (Bearer token required)
+- PUT `/api/auth/me` (Bearer token required)
 
 Do not commit `.env`, JWT secrets or database credentials.
