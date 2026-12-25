@@ -79,6 +79,12 @@ def root():
     }
 
 
+@app.get("/ping", tags=["system"])
+def ping():
+    """Lightweight keep-alive endpoint (no DB query)."""
+    return {"status": "alive"}
+
+
 @app.get("/health", tags=["system"])
 def health():
     try:

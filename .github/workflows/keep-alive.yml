@@ -20,7 +20,7 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Ping Render /health endpoint
+      - name: Ping Render /ping endpoint (keeps server awake without DB load)
         if: steps.date_check.outputs.skip == 'false'
         env:
           HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
@@ -29,6 +29,7 @@ jobs:
             echo "BACKEND_HEALTH_URL repository variable not set yet. Skipping."
             exit 0
           fi
-          curl -fsS --max-time 60 --retry 2 --retry-delay 5 "$HEALTH_URL"
+          PING_URL="${HEALTH_URL%/health}/ping"
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 "$PING_URL"
           echo ""
           echo "Keep-alive ping succeeded at $(date -u)"
