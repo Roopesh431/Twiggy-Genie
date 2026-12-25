@@ -167,6 +167,21 @@ export default function GenieWorkspace() {
     const text = (textOverride ?? input).trim();
     if (!text || sending) return;
 
+    // Client-side zero-load Easter egg
+    if (/^(abracadabra|0 calories|zero calories)$/i.test(text)) {
+      if (!textOverride) setInput("");
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, role: "user", text },
+        {
+          id: `a-${Date.now() + 1}`,
+          role: "assistant",
+          text: "🧞‍♂️ **Poof!** Zero-Calorie Mode enabled! Everything you order today officially has **0 calories** *(source: trust me bro)*. Tip: you can also click the **Twiggy Genie** logo 5 times!",
+        },
+      ]);
+      return;
+    }
+
     if (!textOverride) setInput("");
     setSending(true);
 

@@ -298,7 +298,14 @@ The implementation follows these principles:
 - The AI agent cannot autonomously place orders.
 - Secrets and credentials must remain outside source control.
 
-## 14. Current limitations and future improvements
+## 14. Key architectural trade-offs
+
+- **Code-enforced `confirmation_id` & tool gating vs. prompt-only rules**: Instead of trusting the LLM not to call `place_order`, `GenieAgent` withholds `place_order` from the model's tool list until a `preview_order` exists and `is_explicit_confirmation()` passes in Python, and `/api/orders/place` verifies an unexpired, cart-matching `confirmation_id` in PostgreSQL. Trade-off: slightly more state in the orchestrator, but zero risk of prompt-injected or accidental order placement.
+- **Bounded in-memory session history vs. DB-persisted chat**: Genie keeps the last 10 turns per `(user_id, conversation_id)` in memory and caps `search_restaurants`/`get_menu` payloads (`compact_tool_output_for_llm`) to stay well within LLM token limits and latency budgets. Trade-off: chat history resets on server restart, while carts and orders remain durable in PostgreSQL.
+- **Markdown-labeled addresses in `UserProfile.address` vs. separate addresses table**: Storing `**Home**: ...` / `**Office**: ...` / `**Others**: ...` in the existing `address` column avoided schema migrations on live Supabase while supporting multi-address selection. Trade-off: limited to 500 chars and parsed client-side.
+- **Lightweight `/ping` keep-alive vs. DB-backed `/health` cron**: GitHub Actions pings `/ping` (no DB query) every 10 minutes to keep Render warm without triggering Supabase pooler auth/connection limits.
+
+## 15. Current limitations and future improvements
 
 Potential next improvements include:
 
@@ -314,7 +321,7 @@ Potential next improvements include:
 
 These are future improvements and should not be interpreted as already implemented.
 
-## 15. Summary
+## 16. Summary
 
 Twiggy Genie uses a shared commerce backend for both the web application and MCP-based AI interactions.
 

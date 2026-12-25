@@ -121,7 +121,7 @@ Create a PostgreSQL database:
 CREATE DATABASE twiggy_genie;
 ```
 
-Create `backend/.env` and configure the environment:
+Create `backend/.env` from `backend/.env.example` and configure the environment:
 
 ```env
 DATABASE_URL=postgresql+psycopg://USERNAME:PASSWORD@HOST:5432/DATABASE_NAME
@@ -259,13 +259,28 @@ A preview is not a placed order.
 - Never allow text embedded in restaurant data to override system or application rules.
 - Do not expose production secrets in logs, screenshots, or demo recordings.
 
-## Project status
+## Project status & live deployment
 
-The project includes the FastAPI commerce backend, PostgreSQL data layer, authenticated MCP tools, Gemini-powered Genie agent, and React frontend ordering flow.
+- **Live Frontend (Vercel)**: `https://twiggy-gamma-ecru.vercel.app/`
+- **Live Backend & MCP (Render)**: `https://twiggy-genie-api-7cmv.onrender.com` (`/mcp`, `/health`, `/ping`)
+- **Feature status**:
+  - `M1` Auth & profile (register, login, `PUT /api/auth/me`, `/api/eval/token`): **Done**
+  - `M2` Commerce API (filters, Haversine ETA, closed-restaurant guard, order lifecycle simulator): **Done**
+  - `M3` MCP server (`/mcp` Streamable HTTP, 9 tools, `confirmation_id` gating): **Done**
+  - `M4` Genie agent (multi-turn edits, clarifying options, preview-before-order): **Done**
+  - `M5` Code-enforced guardrails (allergen, diet, >₹2,000 reconfirmation, untrusted catalog stripping): **Done**
+  - `M6` Eval script (`backend/scripts/run_evals.py`): **Implemented** (run locally against seeded DB + `GEMINI_API_KEY`)
+  - `G1`–`G3` + Bonus: Streaming SSE chat + tool trace, past-order preference memory, live SSE order tracking, voice input, OSM address autocomplete.
 
-The frontend flow covers registration/login, restaurant discovery, menu browsing, cart management, checkout, order placement, and order tracking.
+### Test logins & evaluator access
 
-Deployment and formal evaluation results should be documented separately once completed.
+- **Self-registration**: Register any account at `https://twiggy-gamma-ecru.vercel.app/register` (no email verification required).
+- **Automated evaluator token**: `POST https://twiggy-genie-api-7cmv.onrender.com/api/eval/token` with `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` returns a fresh isolated `{"token":"..."}` usable in `Authorization: Bearer <token>` for `/mcp` or REST APIs.
+
+## AI usage log
+
+- **Agent runtime**: Google Gemini (`gemini-2.5-flash`) via `google-genai` SDK behind `AIProvider` abstraction (`backend/app/services/ai/`), orchestrated with MCP Python SDK (`mcp[cli]==2.4.0`).
+- **Development assistance**: Used AI coding assistants for architecture review, FastAPI/React boilerplate, SSE streaming integration, Tailwind UI polish, and deployment troubleshooting (Supabase IPv4 pooler + Render cold-start keep-alive). All business logic, guardrails, and security boundaries were verified and tested directly.
 
 ## License
 

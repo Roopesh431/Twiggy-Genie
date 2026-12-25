@@ -44,6 +44,8 @@ export default function Navbar({ cartCount }: NavbarProps) {
   const { user, logout, updateProfile } = useAuth();
   const location = useLocation();
   const [showSettings, setShowSettings] = useState(false);
+  const [logoTaps, setLogoTaps] = useState(0);
+  const [partyMode, setPartyMode] = useState(false);
 
   // Profile form state
   const [name, setName] = useState(user?.name || "");
@@ -131,6 +133,16 @@ export default function Navbar({ cartCount }: NavbarProps) {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <Link
             to="/"
+            onClick={() => {
+              const next = logoTaps + 1;
+              if (next >= 5) {
+                setLogoTaps(0);
+                setPartyMode(true);
+                setTimeout(() => setPartyMode(false), 3800);
+              } else {
+                setLogoTaps(next);
+              }
+            }}
             className="group flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
@@ -192,6 +204,33 @@ export default function Navbar({ cartCount }: NavbarProps) {
           </nav>
         </div>
       </header>
+
+      {partyMode && (
+        <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+          {["🍕", "🍔", "🌮", "🍜", "🍦", "🥟", "🍛", "🧁", "🍟", "🥗"].map(
+            (emoji, idx) => (
+              <span
+                key={idx}
+                style={{
+                  left: `${8 + idx * 9}%`,
+                  animationDelay: `${(idx % 4) * 0.18}s`,
+                }}
+                className="animate-emoji-rain absolute -top-10 text-3xl"
+              >
+                {emoji}
+              </span>
+            )
+          )}
+          <div className="animate-scale-in mx-auto mt-16 w-fit rounded-2xl border border-orange-300 bg-white/95 px-5 py-3 text-center shadow-2xl">
+            <p className="text-sm font-extrabold text-orange-600">
+              🧞‍♂️ Genie Zero-Calorie Mode Activated!
+            </p>
+            <p className="text-xs font-medium text-slate-600">
+              Everything you order today has 0 calories (source: trust me bro).
+            </p>
+          </div>
+        </div>
+      )}
 
       {showSettings && (
         <div

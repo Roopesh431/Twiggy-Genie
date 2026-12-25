@@ -157,6 +157,21 @@ body {
   animation: steamRise 2.2s ease-in-out 1.4s infinite;
 }
 
+@keyframes emojiRain {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.animate-emoji-rain {
+  animation: emojiRain 3.2s linear forwards;
+}
+
 .animate-fade-up {
   animation: fadeInUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
