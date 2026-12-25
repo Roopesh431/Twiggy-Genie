@@ -15,7 +15,26 @@ import {
 import { useAuth } from "../context/AuthContext";
 import type { Diet } from "../api/auth";
 import { LoginHeroAnimation } from "../components/DeliveryAnimations";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 import { formatSavedAddresses, type AddressLabel } from "../utils/addressStore";
+
+function getPasswordStrength(pw: string): {
+  score: number;
+  label: string;
+  color: string;
+} {
+  if (!pw) return { score: 0, label: "", color: "bg-slate-200" };
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+  if (score <= 1) return { score: 1, label: "Weak", color: "bg-rose-500" };
+  if (score === 2) return { score: 2, label: "Fair", color: "bg-amber-500" };
+  if (score === 3) return { score: 3, label: "Good", color: "bg-emerald-500" };
+  return { score: 4, label: "Strong", color: "bg-emerald-600" };
+}
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const AVAILABLE_ALLERGENS = [
@@ -35,6 +54,7 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [city, setCity] = useState("Bengaluru");
   const [diet, setDiet] = useState<Diet>("nonveg");
   const [addressLabel, setAddressLabel] = useState<AddressLabel>("Home");
@@ -56,6 +76,10 @@ export default function Register() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
     setLoading(true);
 
     try {
@@ -187,8 +211,55 @@ export default function Register() {
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
+                {password && (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="flex flex-1 gap-1">
+                      {[1, 2, 3, 4].map((lvl) => {
+                        const strength = getPasswordStrength(password);
+                        return (
+                          <span
+                            key={lvl}
+                            className={`h-1.5 flex-1 rounded-full transition-colors ${
+                              lvl <= strength.score
+                                ? strength.color
+                                : "bg-slate-200"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {getPasswordStrength(password).label}
+                    </span>
+                  </div>
+                )}
               </div>
 
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full rounded-2xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                    placeholder="Re-enter password"
+                  />
+                </div>
+                {confirmPassword && confirmPassword !== password && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    Passwords do not match
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
                   City
@@ -205,9 +276,6 @@ export default function Register() {
                   ))}
                 </select>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
                   Food preference
@@ -291,13 +359,12 @@ export default function Register() {
                   <option value="Office">Office</option>
                   <option value="Others">Others</option>
                 </select>
-                <input
-                  type="text"
+                <AddressAutocomplete
                   required
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="flex-1 rounded-2xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
-                  placeholder="Enter delivery address (saved as markdown)"
+                  onChange={setAddress}
+                  cityHint={city}
+                  placeholder="Type area/landmark or click GPS icon (saved as markdown)"
                 />
               </div>
             </div>

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 import { DeliveryScooterAnimation } from "../components/DeliveryAnimations";
 import { useAuth } from "../context/AuthContext";
 import { cartApi, type Cart } from "../api/cart";
@@ -276,12 +277,11 @@ export default function Checkout() {
                   <option value="Office">Office</option>
                   <option value="Others">Others</option>
                 </select>
-                <input
-                  type="text"
+                <AddressAutocomplete
                   value={otherAddress}
-                  onChange={(e) => setOtherAddress(e.target.value)}
-                  placeholder="Enter complete delivery address..."
-                  className="flex-1 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                  onChange={setOtherAddress}
+                  cityHint={user?.profile.city}
+                  placeholder="Type street/landmark or click GPS icon..."
                 />
               </div>
               <label className="flex items-center gap-2 text-xs font-medium text-slate-600">

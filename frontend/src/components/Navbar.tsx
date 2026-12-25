@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import type { Diet } from "../api/auth";
+import AddressAutocomplete from "./AddressAutocomplete";
 import {
   formatSavedAddresses,
   parseSavedAddresses,
@@ -303,17 +304,17 @@ export default function Navbar({ cartCount }: NavbarProps) {
                     <option value="Office">Office</option>
                     <option value="Others">Others</option>
                   </select>
-                  <input
-                    type="text"
+                  <AddressAutocomplete
                     value={savedAddresses[addressLabel] || ""}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setSavedAddresses((prev) => ({
                         ...prev,
-                        [addressLabel]: e.target.value,
+                        [addressLabel]: val,
                       }))
                     }
+                    cityHint={city}
                     placeholder={`Enter ${addressLabel} address...`}
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-orange-500"
+                    inputClassName="w-full rounded-xl border border-slate-200 px-3 py-2 pr-9 text-sm outline-none focus:border-orange-500"
                   />
                 </div>
               </div>
