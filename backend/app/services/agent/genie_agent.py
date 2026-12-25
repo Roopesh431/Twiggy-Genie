@@ -143,7 +143,10 @@ def build_gemini_declaration(tool):
     )
 
 
-def extract_ui_directives(text: str) -> tuple[str, list[str], bool]:
+def extract_ui_directives(
+    text: str,
+    allow_bold_fallback: bool = True,
+) -> tuple[str, list[str], bool]:
     """Extract compact [OPTIONS: a | b] and [ASK_ADDRESS] tags from reply."""
     options: list[str] = []
     ask_address = False
@@ -161,8 +164,8 @@ def extract_ui_directives(text: str) -> tuple[str, list[str], bool]:
     clean_text = text.strip()
 
     # Zero-token fallback: if Genie listed 2+ **Bolded** recommendations without [OPTIONS:],
-    # surface them as clickable choices automatically.
-    if not options and not ask_address:
+    # surface them as clickable choices automatically (skip on order previews).
+    if allow_bold_fallback and not options and not ask_address:
         bold_items = re.findall(r"\*\*([^*]{2,45})\*\*", clean_text)
         seen: list[str] = []
         for item in bold_items:
@@ -415,7 +418,10 @@ class GenieAgent:
                     return
 
                 # Save compact text-only turn to conversation history to keep token count low
-                clean_reply, options, ask_address = extract_ui_directives(final_reply)
+                clean_reply, options, ask_address = extract_ui_directives(
+                    final_reply,
+                    allow_bold_fallback=pending_confirmation is None,
+                )
 
                 session["history"].append(types.Content(role="user", parts=[types.Part(text=user_text)]))
                 session["history"].append(types.Content(role="model", parts=[types.Part(text=clean_reply)]))
