@@ -29,6 +29,6 @@ jobs:
             echo "BACKEND_HEALTH_URL repository variable not set yet. Skipping."
             exit 0
           fi
-          curl -fsS --max-time 25 "$HEALTH_URL"
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 "$HEALTH_URL"
           echo ""
           echo "Keep-alive ping succeeded at $(date -u)"
